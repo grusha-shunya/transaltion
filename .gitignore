@@ -13,6 +13,7 @@
 syn-data-generation-shunya-tts.json
 .env
 config.yaml
+/models
 
 # Logs
 logs

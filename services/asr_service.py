@@ -6,7 +6,7 @@ Provides Whisper-based automatic speech recognition.
 import numpy as np
 import gc
 from typing import Dict, Optional
-from faster_whisper import WhisperModel
+from faster_whisper import WhisperModel, BatchedInferencePipeline
 import logging
 
 logger = logging.getLogger(__name__)
@@ -16,6 +16,7 @@ class ASRService:
     """ASR service using faster-whisper."""
     
     _instance = None
+    _init_model = None
     _model = None
     MAX_SEGMENTS = 1000  # Limit segments to prevent memory issues with very long audio
     
@@ -25,7 +26,7 @@ class ASRService:
             cls._instance = super(ASRService, cls).__new__(cls)
         return cls._instance
     
-    def __init__(self, model_path: str = None, device: str = "cuda", compute_type: str = "float16"):
+    def __init__(self, model_path: str = None, device: str = "cuda", compute_type: str = "int8_float16"):
         """
         Initialize ASR service with Whisper model.
         
@@ -44,7 +45,10 @@ class ASRService:
                 "compute_type": compute_type
             })
             
-            self._model = WhisperModel(model_path, device=device, compute_type=compute_type)
+            self._init_model = WhisperModel(model_path, device=device, compute_type=compute_type, num_workers=2, cpu_threads=4)
+            self._model = BatchedInferencePipeline(
+                self._init_model,
+            )
             self.allowed_languages = self._load_whisper_languages()
             
             logger.info("asr_model_loaded", extra={
@@ -61,7 +65,7 @@ class ASRService:
         return self._model
     
     def transcribe(self, audio_array: np.ndarray, language: Optional[str] = None,
-                   task: str = "transcribe", beam_size: int = 5,
+                   task: str = "transcribe", beam_size: int = 3,
                    condition_on_previous_text: bool = False) -> Dict:
         """
         Transcribe audio from numpy array.
@@ -99,6 +103,10 @@ class ASRService:
             beam_size=beam_size,
             language=language,
             task=task,
+            temperature=0,
+            best_of=2,
+            without_timestamps=True,    # critical for speed
+            vad_filter=False,
             condition_on_previous_text=condition_on_previous_text
         )
         

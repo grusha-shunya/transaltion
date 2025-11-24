@@ -149,7 +149,7 @@ function App() {
       formData.append('speaker_gender', speakerGender)
       formData.append('stream', 'true')
 
-      const response = await fetch('http://localhost:8000/api/v1/translate-audio', {
+      const response = await fetch('http://localhost:8001/api/v1/translate-audio', {
         method: 'POST',
         headers: {
           'accept': 'text/event-stream',
