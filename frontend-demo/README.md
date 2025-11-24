@@ -62,3 +62,4 @@ const response = await fetch('http://localhost:8000/api/v1/translate-audio', {
 - Vite
 - Modern CSS with gradients and animations
 
+
