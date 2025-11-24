@@ -43,110 +43,110 @@ CARTESIA_VOICE_CONFIG = {
     },
     "hi": {
         "female": {
-            "voice_id": "default_hindi_female_voice_id",
-            "model_id": "sonic-english",
+            "voice_id": "faf0731e-dfb9-4cfc-8119-259a79b27e12",
+            "model_id": "sonic-3",
             "emotion": "neutral",
             "speed": 1.0,
             "volume": 1.0,
-            "description": "Hindi Female Neutral"
+            "description": "Riya College Roommate Hindi Female Voice"
         },
         "male": {
-            "voice_id": "default_hindi_male_voice_id",
-            "model_id": "sonic-english",
+            "voice_id": "9b953e7b-86a8-42f0-b625-1434fb15392b",
+            "model_id": "sonic-3",
             "emotion": "neutral",
             "speed": 1.0,
             "volume": 1.0,
-            "description": "Hindi Male Neutral"
+            "description": "Neeraj Tour Guide Hindi Male Voice"
         }
     },
     "ko": {
         "female": {
-            "voice_id": "default_korean_female_voice_id",
-            "model_id": "sonic-english",
+            "voice_id": "304fdbd8-65e6-40d6-ab78-f9d18b9efdf9",
+            "model_id": "sonic-3",
             "emotion": "neutral",
             "speed": 1.0,
             "volume": 1.0,
-            "description": "Korean Female Neutral"
+            "description": "Jinyun Female Anchorwoman Voice"
         },
         "male": {
-            "voice_id": "default_korean_male_voice_id",
-            "model_id": "sonic-english",
+            "voice_id": "537a82ae-4926-4bfb-9aec-aff0b80a12a5",
+            "model_id": "sonic-3",
             "emotion": "neutral",
             "speed": 1.0,
             "volume": 1.0,
-            "description": "Korean Male Neutral"
+            "description": "Minho Friendly Male Voice"
         }
     },
     "fr": {
         "female": {
-            "voice_id": "default_french_female_voice_id",
-            "model_id": "sonic-english",
+            "voice_id": "8832a0b5-47b2-4751-bb22-6a8e2149303d",
+            "model_id": "sonic-3",
             "emotion": "neutral",
             "speed": 1.0,
             "volume": 1.0,
-            "description": "French Female Neutral"
+            "description": "French Narrator Female Voice"
         },
         "male": {
-            "voice_id": "default_french_male_voice_id",
-            "model_id": "sonic-english",
+            "voice_id": "0418348a-0ca2-4e90-9986-800fb8b3bbc0",
+            "model_id": "sonic-3",
             "emotion": "neutral",
             "speed": 1.0,
             "volume": 1.0,
-            "description": "French Male Neutral"
+            "description": "Antoine Stern Male Voice"
         }
     },
     "de": {
         "female": {
-            "voice_id": "default_german_female_voice_id",
-            "model_id": "sonic-english",
+            "voice_id": "b9de4a89-2257-424b-94c2-db18ba68c81a",
+            "model_id": "sonic-3",
             "emotion": "neutral",
             "speed": 1.0,
             "volume": 1.0,
-            "description": "German Female Neutral"
+            "description": "Vicktoria Phone Conversationalist German Female Voice"
         },
         "male": {
-            "voice_id": "default_german_male_voice_id",
-            "model_id": "sonic-english",
+            "voice_id": "e00dd3df-19e7-4cd4-827a-7ff6687b6954",
+            "model_id": "sonic-3",
             "emotion": "neutral",
             "speed": 1.0,
             "volume": 1.0,
-            "description": "German Male Neutral"
+            "description": "Lukas Professional German Male Voice"
         }
     },
     "es": {
         "female": {
-            "voice_id": "default_spanish_female_voice_id",
-            "model_id": "sonic-english",
+            "voice_id": "c0c374aa-09be-42d9-9828-4d2d7df86962",
+            "model_id": "sonic-3",
             "emotion": "neutral",
             "speed": 1.0,
             "volume": 1.0,
-            "description": "Spanish Female Neutral"
+            "description": "Isabel Teacher Spanish Female Voice"
         },
         "male": {
-            "voice_id": "default_spanish_male_voice_id",
-            "model_id": "sonic-english",
+            "voice_id": "79743797-2087-422f-8dc7-86f9efca85f1",
+            "model_id": "sonic-3",
             "emotion": "neutral",
             "speed": 1.0,
             "volume": 1.0,
-            "description": "Spanish Male Neutral"
+            "description": "Fran Confident Young Professional Male Voice"
         }
     },
     "zh": {
         "female": {
-            "voice_id": "default_chinese_female_voice_id",
-            "model_id": "sonic-english",
+            "voice_id": "bf32f849-7bc9-4b91-8c62-954588efcc30",
+            "model_id": "sonic-3",
             "emotion": "neutral",
             "speed": 1.0,
             "volume": 1.0,
-            "description": "Chinese Female Neutral"
+            "description": "Lan Instructor Chinese Female Voice"
         },
         "male": {
-            "voice_id": "default_chinese_male_voice_id",
-            "model_id": "sonic-english",
+            "voice_id": "c59c247b-6aa9-4ab6-91f9-9eabea7dc69e",
+            "model_id": "sonic-3",
             "emotion": "neutral",
             "speed": 1.0,
             "volume": 1.0,
-            "description": "Chinese Male Neutral"
+            "description": "Tao Lecturer Chinese Male Voice"
         }
     },
     # Add more language mappings as needed
