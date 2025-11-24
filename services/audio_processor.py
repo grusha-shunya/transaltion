@@ -7,6 +7,7 @@ import numpy as np
 import librosa
 import io
 import logging
+import gc
 from typing import Iterator
 from pydub import AudioSegment
 
@@ -27,21 +28,36 @@ class AudioProcessor:
         Returns:
             True if valid, raises ValueError if invalid
         """
+        audio_buffer = None
         try:
             # Try loading with pydub first (supports more formats including webm)
             try:
-                audio_segment = AudioSegment.from_file(io.BytesIO(audio_bytes))
+                audio_buffer = io.BytesIO(audio_bytes)
+                audio_segment = AudioSegment.from_file(audio_buffer)
                 duration = len(audio_segment) / 1000.0  # pydub returns milliseconds
                 sr = audio_segment.frame_rate
                 channels = audio_segment.channels
+                
+                # Explicitly free AudioSegment
+                del audio_segment
+                
             except Exception as pydub_error:
+                # Close and recreate buffer for librosa
+                if audio_buffer:
+                    audio_buffer.close()
+                
                 # Fallback to librosa
                 logger.debug("pydub_failed_trying_librosa", extra={
                     "pydub_error": str(pydub_error)
                 })
-                audio_array, sr = librosa.load(io.BytesIO(audio_bytes), sr=None)
+                
+                audio_buffer = io.BytesIO(audio_bytes)
+                audio_array, sr = librosa.load(audio_buffer, sr=None)
                 duration = len(audio_array) / sr
                 channels = 1 if len(audio_array.shape) == 1 else audio_array.shape[1]
+                
+                # Free array
+                del audio_array
             
             logger.debug("audio_validation", extra={
                 "duration_seconds": duration,
@@ -65,6 +81,10 @@ class AudioProcessor:
                 "error": str(e)
             }, exc_info=True)
             raise ValueError(f"Invalid audio file: {str(e)}")
+        finally:
+            # Always close buffer
+            if audio_buffer:
+                audio_buffer.close()
     
     def file_to_numpy(self, audio_bytes: bytes, target_sr: int = 16000) -> np.ndarray:
         """
