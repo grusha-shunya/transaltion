@@ -4,6 +4,10 @@
 
 A production-ready FastAPI application for end-to-end audio translation with **progressive SSE streaming**, **memory optimizations**, and **gender-specific TTS voices**.
 
+Models:
+Medasr-v3-ct2 => gdown --folder 1EAvTDrmT8uGwRF39QoPoxMKBAXWn_8nD
+Translation => gdown --folder 1Zf8oPFqw_ucOGqn_rJYz-jDqSY_0ViIa
+
 ## 🚀 Latest Features (Just Implemented)
 
 ### 1. Progressive SSE Streaming ⚡
