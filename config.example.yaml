@@ -1,0 +1,53 @@
+api:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 4
+  max_request_size: 52428800  # 50MB
+
+asr:
+  model_path: "/home/uwcuser/shunyalabs_demo/backend/model/medasr-v3-ct2"
+  device: "cuda"
+  compute_type: "float16"
+  beam_size: 5
+  task: "transcribe"
+  condition_on_previous_text: false
+  allowed_languages_file: "translation-poc/whisper_map.txt"
+
+translation:
+  model_path: "/home/uwcuser/facebook_seamless/ct2_nllb_600m_int8"
+  tokenizer_name: "facebook/nllb-200-distilled-600M"
+  device: "cuda"
+  compute_type: "int8"
+
+tts:
+  api_key: "cartesia_api_key"  # From environment variable
+  api_version: "2025-04-16"
+  api_base_url: "https://api.cartesia.ai"
+  default_model_id: "sonic-english"
+  default_output_format:
+    container: "raw"
+    encoding: "pcm_f32le"
+    sample_rate: 24000
+  default_generation_config:
+    volume: 1.0
+    speed: 1.0
+    emotion: "neutral"
+
+audio:
+  max_duration: 300  # seconds
+  supported_formats: ["wav", "mp3", "m4a", "flac", "ogg"]
+  target_sample_rate: 16000
+
+caching:
+  enabled: false
+  redis_url: "redis://localhost:6379"
+  translation_ttl: 86400
+  tts_ttl: 604800
+
+rate_limiting:
+  enabled: false
+  requests_per_minute: 60
+
+logging:
+  level: "INFO"
+

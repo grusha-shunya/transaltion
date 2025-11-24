@@ -1,0 +1,23 @@
+[
+  {
+    "text": "Hello, this is a test of the Cartesia TTS API.",
+    "language": "en",
+    "sample_rate": 24000
+  },
+  {
+    "text": "I'll have some egg tofu in the morning and salad in the morning.",
+    "language": "en",
+    "sample_rate": 24000
+  },
+  {
+    "text": "僕は朝は卵豆腐とあとサラダ",
+    "language": "ja",
+    "sample_rate": 24000
+  },
+  {
+    "text": "This is a longer test to see how the streaming works with multiple chunks.",
+    "language": "en",
+    "sample_rate": 8000
+  }
+]
+
