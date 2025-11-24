@@ -4,6 +4,7 @@ Provides Whisper-based automatic speech recognition.
 """
 
 import numpy as np
+import gc
 from typing import Dict, Optional
 from faster_whisper import WhisperModel
 import logging
@@ -16,6 +17,7 @@ class ASRService:
     
     _instance = None
     _model = None
+    MAX_SEGMENTS = 1000  # Limit segments to prevent memory issues with very long audio
     
     def __new__(cls, model_path: str = None, device: str = "cuda", compute_type: str = "float16"):
         """Singleton pattern to ensure model is loaded only once."""
@@ -100,20 +102,42 @@ class ASRService:
             condition_on_previous_text=condition_on_previous_text
         )
         
-        # Process segments
+        # Process segments with memory optimization
         segment_list = []
-        full_text = ""
-        for segment in segments:
-            segment_dict = {
-                "start": segment.start,
-                "end": segment.end,
-                "text": segment.text
-            }
-            segment_list.append(segment_dict)
-            full_text += segment.text
+        text_parts = []  # Use list for efficient string building
+        
+        try:
+            for i, segment in enumerate(segments):
+                # Limit segments to prevent memory issues with very long audio
+                if i >= self.MAX_SEGMENTS:
+                    logger.warning("asr_segment_limit_reached", extra={
+                        "max_segments": self.MAX_SEGMENTS,
+                        "language": info.language
+                    })
+                    break
+                
+                segment_dict = {
+                    "start": segment.start,
+                    "end": segment.end,
+                    "text": segment.text
+                }
+                segment_list.append(segment_dict)
+                text_parts.append(segment.text)
+                
+                # Periodic cleanup for very long audio
+                if i % 100 == 0 and i > 0:
+                    gc.collect()
+        
+        finally:
+            # Ensure generator is properly closed
+            segments = None
+        
+        # Efficient string concatenation using join
+        full_text = "".join(text_parts).strip()
+        text_parts = None  # Free memory
         
         result = {
-            "text": full_text.strip(),
+            "text": full_text,
             "language": info.language,
             "language_probability": info.language_probability,
             "segments": segment_list
@@ -125,6 +149,9 @@ class ASRService:
             "num_segments": len(segment_list),
             "transcription_length": len(full_text)
         })
+        
+        # Force garbage collection after transcription
+        gc.collect()
         
         return result
     
@@ -139,6 +166,11 @@ class ASRService:
             ISO language code (e.g., "ja", "en")
         """
         segments, info = self._model.transcribe(audio_array, beam_size=1)
+        
+        # Close generator immediately
+        segments = None
+        gc.collect()
+        
         return info.language
     
     def _load_whisper_languages(self) -> Dict[str, str]:

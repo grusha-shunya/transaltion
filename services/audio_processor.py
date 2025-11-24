@@ -104,10 +104,14 @@ class AudioProcessor:
             "audio_size_bytes": len(audio_bytes)
         })
         
+        audio_buffer = None
+        samples = None
+        
         try:
             # Try pydub first (handles more formats including webm)
             try:
-                audio_segment = AudioSegment.from_file(io.BytesIO(audio_bytes))
+                audio_buffer = io.BytesIO(audio_bytes)
+                audio_segment = AudioSegment.from_file(audio_buffer)
                 
                 # Convert to mono
                 if audio_segment.channels > 1:
@@ -124,6 +128,9 @@ class AudioProcessor:
                 # Normalize to [-1, 1]
                 samples = samples / 32768.0  # 16-bit max value
                 
+                # Free AudioSegment immediately
+                del audio_segment
+                
                 logger.debug("audio_conversion_pydub_success", extra={
                     "method": "pydub",
                     "final_sample_rate": target_sr,
@@ -132,13 +139,18 @@ class AudioProcessor:
                 })
                 
             except Exception as pydub_error:
+                # Close buffer before retry
+                if audio_buffer:
+                    audio_buffer.close()
+                
                 # Fallback to librosa
                 logger.debug("pydub_conversion_failed_using_librosa", extra={
                     "pydub_error": str(pydub_error)
                 })
                 
+                audio_buffer = io.BytesIO(audio_bytes)
                 samples, sr = librosa.load(
-                    io.BytesIO(audio_bytes),
+                    audio_buffer,
                     sr=target_sr,
                     mono=True
                 )
@@ -152,6 +164,7 @@ class AudioProcessor:
             
             # Ensure float32 and normalized
             audio_array = samples.astype(np.float32)
+            samples = None  # Free original samples
             
             if audio_array.max() > 1.0 or audio_array.min() < -1.0:
                 audio_array = librosa.util.normalize(audio_array)
@@ -173,6 +186,12 @@ class AudioProcessor:
                 "error_type": type(e).__name__
             }, exc_info=True)
             raise ValueError(f"Failed to convert audio: {str(e)}")
+        finally:
+            # Always close buffer
+            if audio_buffer:
+                audio_buffer.close()
+            # Force garbage collection for large objects
+            gc.collect()
     
     def normalize_audio(self, audio_array: np.ndarray) -> np.ndarray:
         """

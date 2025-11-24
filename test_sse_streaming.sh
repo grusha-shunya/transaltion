@@ -67,47 +67,68 @@ echo ""
 
 # Extract and display metadata
 echo "==================================="
-echo "Extracting Metadata from SSE Stream"
+echo "Extracting Events from SSE Stream"
 echo "==================================="
 echo ""
 
-# Extract metadata event
-METADATA_LINE=$(grep -A 1 "^event: metadata$" "$OUTPUT_SSE" | grep "^data: " | sed 's/^data: //')
-if [ -n "$METADATA_LINE" ]; then
-    echo "✅ Metadata found!"
-    echo ""
-    echo "Transcription:"
-    echo "$METADATA_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('transcription', 'N/A'))"
-    echo ""
-    echo "Translation:"
-    echo "$METADATA_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('translation', 'N/A'))"
-    echo ""
-    echo "Languages:"
-    echo "  Source: $(echo "$METADATA_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('source_language', 'N/A'))")"
-    echo "  Target: $(echo "$METADATA_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('target_language', 'N/A'))")"
-    echo ""
-    echo "Speaker Gender: $(echo "$METADATA_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('speaker_gender', 'N/A'))")"
-    echo ""
-    echo "Processing Times:"
-    echo "  ASR: $(echo "$METADATA_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(f\"{data['processing_time']['asr_ms']:.2f}ms\")")ms"
-    echo "  Translation: $(echo "$METADATA_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(f\"{data['processing_time']['translation_ms']:.2f}ms\")")ms"
+# Extract processing_start event
+echo "1. Processing Start Event:"
+grep -A 1 "^event: processing_start$" "$OUTPUT_SSE" | grep "^data: " | sed 's/^data: //' | python3 -m json.tool 2>/dev/null || echo "   Not found"
+echo ""
+
+# Extract transcription event
+echo "2. Transcription Event:"
+TRANSCRIPTION_LINE=$(grep -A 1 "^event: transcription$" "$OUTPUT_SSE" | grep "^data: " | sed 's/^data: //')
+if [ -n "$TRANSCRIPTION_LINE" ]; then
+    echo "   ✅ Found!"
+    echo "   Transcription:"
+    echo "   $(echo "$TRANSCRIPTION_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('transcription', 'N/A'))")"
+    echo "   Processing Time: $(echo "$TRANSCRIPTION_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(f\"{data.get('processing_time_ms', 0):.0f}ms\")")"
 else
-    echo "⚠️  No metadata event found in SSE stream"
+    echo "   ⚠️  Not found"
+fi
+echo ""
+
+# Extract translation event
+echo "3. Translation Event:"
+TRANSLATION_LINE=$(grep -A 1 "^event: translation$" "$OUTPUT_SSE" | grep "^data: " | sed 's/^data: //')
+if [ -n "$TRANSLATION_LINE" ]; then
+    echo "   ✅ Found!"
+    echo "   Translation:"
+    echo "   $(echo "$TRANSLATION_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('translation', 'N/A'))")"
+    echo "   Processing Time: $(echo "$TRANSLATION_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(f\"{data.get('processing_time_ms', 0):.0f}ms\")")"
+    echo "   Speaker Gender: $(echo "$TRANSLATION_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('speaker_gender', 'N/A'))")"
+else
+    echo "   ⚠️  Not found"
+fi
+echo ""
+
+# Extract done event
+echo "4. Done Event:"
+DONE_LINE=$(grep -A 1 "^event: done$" "$OUTPUT_SSE" | grep "^data: " | sed 's/^data: //')
+if [ -n "$DONE_LINE" ]; then
+    echo "   ✅ Found!"
+    echo "   Total Audio Chunks: $(echo "$DONE_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('total_audio_chunks', 0))")"
+    echo "   Total Audio Bytes: $(echo "$DONE_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(f\"{data.get('total_audio_bytes', 0):,}\")")"
+else
+    echo "   ⚠️  Not found"
 fi
 echo ""
 echo "==================================="
 echo ""
 
-# Count data lines
-DATA_LINE_COUNT=$(grep -c "^data: " "$OUTPUT_SSE" || echo "0")
-echo "SSE data lines found: $DATA_LINE_COUNT"
+# Count data lines (audio chunks)
+AUDIO_CHUNK_COUNT=$(grep "^data: [^{]" "$OUTPUT_SSE" | wc -l || echo "0")
 
-if [ "$DATA_LINE_COUNT" -eq "0" ]; then
-    echo "❌ Warning: No SSE data lines found. Output might be in wrong format."
+echo "Audio chunk count: $AUDIO_CHUNK_COUNT"
+
+if [ "$AUDIO_CHUNK_COUNT" -eq "0" ]; then
+    echo "❌ Warning: No audio chunks found. Output might be in wrong format."
     echo "Checking if output is binary..."
     file "$OUTPUT_SSE"
 else
-    echo "✅ SSE format detected!"
+    echo "✅ Progressive SSE format detected!"
+    echo "   Events found: processing_start, transcription, translation, audio chunks, done"
 fi
 
 echo ""
@@ -146,15 +167,23 @@ echo "Test Summary"
 echo "=================================================="
 echo "✅ Health check: PASSED"
 echo "✅ API request: COMPLETED"
-if [ -n "$METADATA_LINE" ]; then
-    echo "✅ Metadata extraction: SUCCESS"
+if [ -n "$TRANSCRIPTION_LINE" ]; then
+    echo "✅ Transcription event: RECEIVED"
 else
-    echo "⚠️  Metadata extraction: NOT FOUND"
+    echo "⚠️  Transcription event: NOT FOUND"
 fi
-if [ "$DATA_LINE_COUNT" -gt "0" ]; then
-    echo "✅ SSE format: VALID (${DATA_LINE_COUNT} data lines)"
+if [ -n "$TRANSLATION_LINE" ]; then
+    echo "✅ Translation event: RECEIVED"
 else
-    echo "❌ SSE format: INVALID"
+    echo "⚠️  Translation event: NOT FOUND"
+fi
+if [ "$AUDIO_CHUNK_COUNT" -gt "0" ]; then
+    echo "✅ Audio chunks: RECEIVED (${AUDIO_CHUNK_COUNT} chunks)"
+else
+    echo "❌ Audio chunks: NONE"
+fi
+if [ -n "$DONE_LINE" ]; then
+    echo "✅ Done event: RECEIVED"
 fi
 if [ -f "$OUTPUT_PCM" ]; then
     echo "✅ Audio decoding: SUCCESS"
@@ -170,12 +199,19 @@ echo ""
 echo "Test files created:"
 ls -lh "$OUTPUT_SSE" "$OUTPUT_PCM" "$OUTPUT_WAV" 2>/dev/null || ls -lh "$OUTPUT_SSE" "$OUTPUT_PCM" 2>/dev/null
 echo ""
-if [ -n "$METADATA_LINE" ]; then
+if [ -n "$TRANSCRIPTION_LINE" ] && [ -n "$TRANSLATION_LINE" ]; then
     echo "=================================================="
-    echo "Quick Review"
+    echo "Progressive SSE Events Summary"
     echo "=================================================="
-    echo "Transcription: $(echo "$METADATA_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('transcription', 'N/A')[:80])")"
-    echo "Translation: $(echo "$METADATA_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('translation', 'N/A')[:80])")"
+    echo ""
+    echo "Original Text:"
+    echo "  $(echo "$TRANSCRIPTION_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('transcription', 'N/A')[:100])")"
+    echo ""
+    echo "Translated Text:"
+    echo "  $(echo "$TRANSLATION_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('translation', 'N/A')[:100])")"
+    echo ""
+    echo "Languages: $(echo "$TRANSCRIPTION_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('source_language', 'N/A'))") → $(echo "$TRANSLATION_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('target_language', 'N/A'))")"
+    echo "Speaker Gender: $(echo "$TRANSLATION_LINE" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('speaker_gender', 'N/A'))")"
     echo ""
 fi
 

@@ -262,11 +262,17 @@ true
 
 ### Streaming Response (SSE)
 
-The streaming response uses Server-Sent Events (SSE) format:
+The streaming response uses Server-Sent Events (SSE) format with progressive updates:
 
 ```
-event: metadata
-data: {"transcription":"こんにちは","translation":"Hello","source_language":"ja","target_language":"en","speaker_gender":"female","processing_time":{"asr_ms":1234.56,"translation_ms":567.89}}
+event: processing_start
+data: {"status": "processing", "stage": "started", "request_id": "429d5968-1bc8-4f18-928b-79e8f8c1bc29"}
+
+event: transcription
+data: {"transcription": "私は朝は卵豆腐とサラダを食べます。", "detected_language": "ja", "source_language": "ja", "processing_time_ms": 939.62}
+
+event: translation
+data: {"translation": "I eat egg tofu and salad in the morning.", "source_language": "ja", "target_language": "en", "speaker_gender": "male", "processing_time_ms": 119.61}
 
 data: UklGRgABAABXQVZFZm10IBAAAAABAAEAQB8AAAB9AAACABAAZGF0YQABAABdAN...
 
@@ -275,37 +281,52 @@ data: AAEAAAEAAAIAAAMAAAUAAAcAAAgAAAoAAAsAAA0AAA8AABEAABMAAAUABgYHCA...
 data: BgYHCAkKCwsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCkqKywtLi8w...
 
 event: done
-data: {"status":"complete","total_audio_chunks":150,"total_audio_bytes":614400}
+data: {"status": "complete", "total_audio_chunks": 17, "total_audio_bytes": 213992}
 ```
 
-**Event Types:**
+**Event Types (Progressive SSE):**
 
-1. **metadata event** (sent once at start):
+1. **processing_start event** (sent first):
+```json
+{
+  "status": "processing",
+  "stage": "started",
+  "request_id": "unique-request-id"
+}
+```
+
+2. **transcription event** (sent after ASR completes):
 ```json
 {
   "transcription": "Original transcribed text",
+  "detected_language": "ja",
+  "source_language": "ja",
+  "processing_time_ms": 939.62
+}
+```
+
+3. **translation event** (sent after translation completes):
+```json
+{
   "translation": "Translated text",
   "source_language": "ja",
   "target_language": "en",
   "speaker_gender": "female",
-  "processing_time": {
-    "asr_ms": 1234.56,
-    "translation_ms": 567.89
-  }
+  "processing_time_ms": 119.61
 }
 ```
 
-2. **data events** (sent multiple times):
+4. **data events** (sent multiple times for audio chunks):
 - Format: `data: <base64_encoded_audio_chunk>\n\n`
 - Each line contains a base64-encoded audio chunk
 - No event name for audio chunks (default "message" type)
 
-3. **done event** (sent once at end):
+5. **done event** (sent once at end):
 ```json
 {
   "status": "complete",
-  "total_audio_chunks": 150,
-  "total_audio_bytes": 614400
+  "total_audio_chunks": 17,
+  "total_audio_bytes": 213992
 }
 ```
 
@@ -337,11 +358,26 @@ X-Processing-Time: 2345.67
 ```javascript
 const eventSource = new EventSource('/api/v1/translate-audio?...');
 
-// Metadata event
-eventSource.addEventListener('metadata', (event) => {
-  const metadata = JSON.parse(event.data);
-  console.log('Transcription:', metadata.transcription);
-  console.log('Translation:', metadata.translation);
+// Processing start event
+eventSource.addEventListener('processing_start', (event) => {
+  const data = JSON.parse(event.data);
+  console.log('Processing started:', data.request_id);
+});
+
+// Transcription event
+eventSource.addEventListener('transcription', (event) => {
+  const data = JSON.parse(event.data);
+  console.log('Transcription:', data.transcription);
+  console.log('Detected language:', data.detected_language);
+  console.log('ASR time:', data.processing_time_ms + 'ms');
+});
+
+// Translation event
+eventSource.addEventListener('translation', (event) => {
+  const data = JSON.parse(event.data);
+  console.log('Translation:', data.translation);
+  console.log('Speaker gender:', data.speaker_gender);
+  console.log('Translation time:', data.processing_time_ms + 'ms');
 });
 
 // Audio data (default message event)
@@ -389,30 +425,39 @@ async def stream_translation():
         async with client.stream("POST", url, files=files, data=data) as response:
             audio_chunks = []
             
+            current_event = None
             async for line in response.aiter_lines():
                 line = line.strip()
                 
                 # Parse event type
                 if line.startswith("event: "):
-                    event_type = line[7:]
+                    current_event = line[7:]
                     continue
                 
                 # Parse data
                 if line.startswith("data: "):
                     data_content = line[6:]
                     
-                    # Try parsing as JSON (metadata or done event)
-                    if data_content.startswith("{"):
+                    # Handle different event types
+                    if current_event == "processing_start":
                         event_data = json.loads(data_content)
-                        if "transcription" in event_data:
-                            print(f"Transcription: {event_data['transcription']}")
-                            print(f"Translation: {event_data['translation']}")
-                        elif "status" in event_data:
-                            print(f"Stream complete: {event_data}")
+                        print(f"Processing started: {event_data['request_id']}")
+                    elif current_event == "transcription":
+                        event_data = json.loads(data_content)
+                        print(f"Transcription: {event_data['transcription']}")
+                        print(f"ASR time: {event_data['processing_time_ms']:.0f}ms")
+                    elif current_event == "translation":
+                        event_data = json.loads(data_content)
+                        print(f"Translation: {event_data['translation']}")
+                        print(f"Translation time: {event_data['processing_time_ms']:.0f}ms")
+                    elif current_event == "done":
+                        event_data = json.loads(data_content)
+                        print(f"Stream complete: {event_data}")
                     else:
-                        # Decode base64 audio chunk
-                        audio_chunk = base64.b64decode(data_content)
-                        audio_chunks.append(audio_chunk)
+                        # Audio chunk (no event name)
+                        if not data_content.startswith("{"):
+                            audio_chunk = base64.b64decode(data_content)
+                            audio_chunks.append(audio_chunk)
             
             # Save complete audio
             audio_bytes = b''.join(audio_chunks)

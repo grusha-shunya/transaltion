@@ -49,6 +49,7 @@ function App() {
   const [speakerGender, setSpeakerGender] = useState('female')
   const [isRecording, setIsRecording] = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
+  const [processingStage, setProcessingStage] = useState('') // NEW: Track current stage
   const [transcription, setTranscription] = useState('')
   const [translation, setTranslation] = useState('')
   const [audioUrl, setAudioUrl] = useState(null)
@@ -122,6 +123,7 @@ function App() {
 
   const processAudio = async () => {
     setIsProcessing(true)
+    setProcessingStage('uploading')
     setError('')
     setTranscription('')
     setTranslation('')
@@ -227,14 +229,80 @@ function App() {
           if (line.startsWith('data: ')) {
             const dataContent = line.slice(6).trim()
 
-            // Handle metadata event
+            // Handle processing_start event
+            if (currentEvent === 'processing_start' && dataContent.startsWith('{')) {
+              try {
+                const data = JSON.parse(dataContent)
+                console.log('Processing started:', data.request_id)
+                setProcessingStage('asr')
+              } catch (e) {
+                console.error('Error parsing processing_start:', e)
+              }
+              currentEvent = null
+              continue
+            }
+
+            // Handle transcription event (NEW: immediate display)
+            if (currentEvent === 'transcription' && dataContent.startsWith('{')) {
+              try {
+                const data = JSON.parse(dataContent)
+                console.log('Transcription received:', data.transcription)
+                setTranscription(data.transcription)
+                setProcessingStage('translation')
+              } catch (e) {
+                console.error('Error parsing transcription:', e)
+              }
+              currentEvent = null
+              continue
+            }
+
+            // Handle translation event (NEW: immediate display)
+            if (currentEvent === 'translation' && dataContent.startsWith('{')) {
+              try {
+                const data = JSON.parse(dataContent)
+                console.log('Translation received:', data.translation)
+                setTranslation(data.translation)
+                setProcessingStage('tts')
+              } catch (e) {
+                console.error('Error parsing translation:', e)
+              }
+              currentEvent = null
+              continue
+            }
+
+            // Handle done event
+            if (currentEvent === 'done' && dataContent.startsWith('{')) {
+              try {
+                const data = JSON.parse(dataContent)
+                console.log('Processing complete:', data)
+              } catch (e) {
+                console.error('Error parsing done:', e)
+              }
+              streamDone = true
+              break
+            }
+
+            // Handle error event
+            if (currentEvent === 'error' && dataContent.startsWith('{')) {
+              try {
+                const data = JSON.parse(dataContent)
+                setError(data.error || 'An error occurred')
+                console.error('Server error:', data)
+              } catch (e) {
+                console.error('Error parsing error event:', e)
+              }
+              streamDone = true
+              break
+            }
+
+            // Handle metadata event (backward compatibility)
             if (currentEvent === 'metadata' && dataContent.startsWith('{')) {
               try {
                 const metadata = JSON.parse(dataContent)
-                if (metadata.transcription) {
+                if (metadata.transcription && !transcription) {
                   setTranscription(metadata.transcription)
                 }
-                if (metadata.translation) {
+                if (metadata.translation && !translation) {
                   setTranslation(metadata.translation)
                 }
               } catch (e) {
@@ -249,7 +317,7 @@ function App() {
               continue
             }
 
-            // Skip JSON that's not metadata
+            // Skip JSON that's not handled above
             if (dataContent.startsWith('{')) {
               continue
             }
@@ -529,7 +597,13 @@ function App() {
             {isProcessing && (
               <div className="processing-indicator">
                 <div className="spinner"></div>
-                <span>Processing translation...</span>
+                <span>
+                  {processingStage === 'uploading' && 'Uploading audio...'}
+                  {processingStage === 'asr' && 'Transcribing audio...'}
+                  {processingStage === 'translation' && 'Translating text...'}
+                  {processingStage === 'tts' && 'Generating audio...'}
+                  {!processingStage && 'Processing...'}
+                </span>
               </div>
             )}
 
