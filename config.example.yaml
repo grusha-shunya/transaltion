@@ -6,6 +6,7 @@ api:
 
 asr:
   model_path: "/home/uwcuser/shunyalabs_demo/backend/model/medasr-v3-ct2"
+  hindi_model_path: "/path/to/whisper-hinglish-v3-turbo-merged-v2-ct2"  # Hindi-specific model (used when source_lang is 'hi')
   device: "cuda"
   compute_type: "float16"
   beam_size: 5

@@ -56,11 +56,13 @@ class ServiceManager:
             logger.info("loading_asr_service", extra={
                 "event": "asr_service_loading",
                 "model_path": self.config.get("asr.model_path"),
+                "hindi_model_path": self.config.get("asr.hindi_model_path"),
                 "device": self.config.get("asr.device", "cuda")
             })
             
             self.asr_service = ASRService(
                 model_path=self.config.get("asr.model_path"),
+                hindi_model_path=self.config.get("asr.hindi_model_path"),
                 device=self.config.get("asr.device", "cuda"),
                 compute_type=self.config.get("asr.compute_type", "float16")
             )

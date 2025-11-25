@@ -11,8 +11,10 @@ Production FE:
 https://rakuten-v1.shunyalabs.ai/
 
 Models:
-Medasr-v3-ct2 => gdown --folder 1EAvTDrmT8uGwRF39QoPoxMKBAXWn_8nD
-Translation => gdown --folder 1Zf8oPFqw_ucOGqn_rJYz-jDqSY_0ViIa
+ASR (Medasr-v3-ct2) => gdown --folder 1EAvTDrmT8uGwRF39QoPoxMKBAXWn_8nD
+ASR (hinglish model) => gdown --folder 1VHs6BzUmkfILJgMMaa10etNA_RjVFFXr
+Translation (ct2_nllb_600m_int8) => gdown --folder 1Zf8oPFqw_ucOGqn_rJYz-jDqSY_0ViIa
+Translation (ct2_nllb_1.3b_int8) => gdown --folder 1bOBtGm0D3SqbDbJaTVJC7cXiNJPUhXBo
 
 ## 🚀 Latest Features (Just Implemented)
 

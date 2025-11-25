@@ -4,7 +4,7 @@ from transformers import AutoTokenizer
 import os
 
 # Configuration
-MODEL_PATH = "/home/uwcuser/facebook_seamless/ct2_nllb_600m_int8"
+MODEL_PATH = "/home/ubuntu/ASR-Translation-TTS/models/ct2_nllb_600m_int8"
 TOKENIZER_NAME = "facebook/nllb-200-distilled-600M"
 DEVICE = "cuda"  # Change to "cpu" if no GPU
 
@@ -50,7 +50,7 @@ class NLLBTranslator:
             beam_size=1,                 # Greedy search for speed (<100ms target)
             repetition_penalty=1.0,      
             no_repeat_ngram_size=0,      
-            max_decoding_length=256,
+            max_decoding_length=512,     # Increased to handle longer sentences
             return_scores=False
         )
         

@@ -18,20 +18,23 @@ class ASRService:
     _instance = None
     _init_model = None
     _model = None
+    _hindi_init_model = None
+    _hindi_model = None
     MAX_SEGMENTS = 1000  # Limit segments to prevent memory issues with very long audio
     
-    def __new__(cls, model_path: str = None, device: str = "cuda", compute_type: str = "float16"):
+    def __new__(cls, model_path: str = None, hindi_model_path: str = None, device: str = "cuda", compute_type: str = "float16"):
         """Singleton pattern to ensure model is loaded only once."""
         if cls._instance is None:
             cls._instance = super(ASRService, cls).__new__(cls)
         return cls._instance
     
-    def __init__(self, model_path: str = None, device: str = "cuda", compute_type: str = "int8_float16"):
+    def __init__(self, model_path: str = None, hindi_model_path: str = None, device: str = "cuda", compute_type: str = "int8_float16"):
         """
-        Initialize ASR service with Whisper model.
+        Initialize ASR service with Whisper models.
         
         Args:
-            model_path: Path to CTranslate2 Whisper model
+            model_path: Path to CTranslate2 Whisper model (default model)
+            hindi_model_path: Path to Hindi-specific Whisper model
             device: "cuda" or "cpu"
             compute_type: "float16", "float32", "int8", etc.
         """
@@ -39,6 +42,7 @@ class ASRService:
             if model_path is None:
                 model_path = "/home/uwcuser/shunyalabs_demo/backend/model/medasr-v3-ct2"
             
+            # Load default model
             logger.info("loading_asr_model", extra={
                 "model_path": model_path,
                 "device": device,
@@ -49,13 +53,33 @@ class ASRService:
             self._model = BatchedInferencePipeline(
                 self._init_model,
             )
-            self.allowed_languages = self._load_whisper_languages()
             
             logger.info("asr_model_loaded", extra={
                 "model_path": model_path,
                 "device": device,
                 "compute_type": compute_type
             })
+            
+            # Load Hindi-specific model if path provided
+            if hindi_model_path:
+                logger.info("loading_hindi_asr_model", extra={
+                    "model_path": hindi_model_path,
+                    "device": device,
+                    "compute_type": compute_type
+                })
+                
+                self._hindi_init_model = WhisperModel(hindi_model_path, device=device, compute_type=compute_type, num_workers=2, cpu_threads=4)
+                self._hindi_model = BatchedInferencePipeline(
+                    self._hindi_init_model,
+                )
+                
+                logger.info("hindi_asr_model_loaded", extra={
+                    "model_path": hindi_model_path,
+                    "device": device,
+                    "compute_type": compute_type
+                })
+            
+            self.allowed_languages = self._load_whisper_languages()
         else:
             self.allowed_languages = self._load_whisper_languages()
     
@@ -63,6 +87,27 @@ class ASRService:
     def model(self):
         """Get Whisper model instance."""
         return self._model
+    
+    def _get_model_for_language(self, language: Optional[str]):
+        """
+        Get the appropriate model for the given language.
+        
+        Args:
+            language: ISO language code
+        
+        Returns:
+            Tuple of (model, model_name) to use for transcription
+        """
+        # Use Hindi-specific model for Hindi language
+        if language == "hi" and self._hindi_model is not None:
+            logger.info("using_hindi_model", extra={
+                "language": language,
+                "model": "whisper-hinglish-v3-turbo-merged-v2-ct2"
+            })
+            return self._hindi_model, "hindi_model"
+        
+        # Use default model for all other languages
+        return self._model, "default_model"
     
     def transcribe(self, audio_array: np.ndarray, language: Optional[str] = None,
                    task: str = "transcribe", beam_size: int = 3,
@@ -89,16 +134,20 @@ class ASRService:
             raise ValueError(f"Language '{language}' not supported by Whisper model. "
                            f"Allowed languages: {list(self.allowed_languages.keys())}")
         
+        # Select appropriate model based on language
+        model, model_name = self._get_model_for_language(language)
+        
         logger.debug("asr_transcription_start", extra={
             "language": language,
             "task": task,
             "beam_size": beam_size,
             "audio_shape": audio_array.shape,
-            "audio_dtype": str(audio_array.dtype)
+            "audio_dtype": str(audio_array.dtype),
+            "model_used": model_name
         })
         
         # Transcribe
-        segments, info = self._model.transcribe(
+        segments, info = model.transcribe(
             audio_array,
             beam_size=beam_size,
             language=language,
