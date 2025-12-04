@@ -239,6 +239,9 @@ class LLMProcessorService:
             client_intent = await self.groq.analyze_client_intent(merged_transcripts)
             self.session_manager.store_insight(session_id, "client_intent", client_intent)
             
+            # Ensure insights key is persistent (no TTL)
+            self.session_manager.persist_insights(session_id)
+            
             # Update tracking after successful processing
             self._last_processed_hash[session_id] = current_hash
             self._last_process_time[session_id] = current_time

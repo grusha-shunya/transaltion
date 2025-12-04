@@ -234,7 +234,7 @@ class SessionAnalyticsRetriever:
 
 def main():
     """Main function to retrieve analytics for session test_123."""
-    session_id = "1764836374511-dpvb3weza87"
+    session_id = "1764838610283-havfy9kb1v9"
     
     try:
         retriever = SessionAnalyticsRetriever()

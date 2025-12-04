@@ -252,6 +252,21 @@ class SessionManager:
         
         return parsed_insights
     
+    def persist_insights(self, session_id: str):
+        """Ensure insights hash key has no expiry (persistent).
+        
+        Call this after all insights have been stored to guarantee persistence.
+        
+        Args:
+            session_id: Session ID
+        """
+        insights_key = f"llm_insights:{session_id}"
+        try:
+            self.redis_client.persist(insights_key)
+            logger.debug(f"Persisted insights key: {insights_key}")
+        except Exception as e:
+            logger.error(f"Failed to persist insights key {insights_key}: {e}")
+    
     def get_insight(self, session_id: str, insight_type: str) -> Optional[Any]:
         """Get a specific insight for a session.
         
