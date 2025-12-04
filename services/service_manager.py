@@ -10,7 +10,11 @@ from services.asr_service import ASRService
 from services.translation_service import TranslationService
 from services.tts_service import TTSService
 from services.audio_processor import AudioProcessor
+from services.session_manager import SessionManager
+from services.groq_client import GroqLLMClient
+from services.llm_processor import LLMProcessorService
 from utils.config import get_config
+import asyncio
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +28,10 @@ class ServiceManager:
         self.translation_service: Optional[TranslationService] = None
         self.tts_service: Optional[TTSService] = None
         self.audio_processor: Optional[AudioProcessor] = None
+        self.session_manager: Optional[SessionManager] = None
+        self.groq_client: Optional[GroqLLMClient] = None
+        self.llm_processor: Optional[LLMProcessorService] = None
+        self.llm_task: Optional[asyncio.Task] = None
         self.config = get_config()
         self._initialized = False
         self._gpu_available = False
@@ -113,6 +121,30 @@ class ServiceManager:
                 "event": "audio_processor_ready"
             })
             
+            # 5. Initialize Session Manager
+            logger.info("initializing_session_manager")
+            self.session_manager = SessionManager(redis_url=self.config.get("redis.url"))
+            
+            # 6. Initialize Groq Client
+            logger.info("initializing_groq_client")
+            self.groq_client = GroqLLMClient(
+                api_key=self.config.get("groq.api_key"),
+                model=self.config.get("groq.model")
+            )
+            
+            # 7. Initialize LLM Processor
+            logger.info("initializing_llm_processor")
+            self.llm_processor = LLMProcessorService(
+                session_manager=self.session_manager,
+                groq_client=self.groq_client,
+                processing_interval=int(self.config.get("llm.processing_interval", 15))
+            )
+            
+            # Start LLM Processor in background
+            import asyncio
+            self.llm_task = asyncio.create_task(self.llm_processor.start_processing())
+            logger.info("llm_processor_started")
+            
             self._initialized = True
             
             logger.info("all_services_initialized", extra={
@@ -154,6 +186,13 @@ class ServiceManager:
         if not self._initialized or self.audio_processor is None:
             raise RuntimeError("Audio processor not initialized. Call initialize_all_services() first.")
         return self.audio_processor
+    
+    def get_session_manager(self) -> SessionManager:
+        """Get session manager instance."""
+        if not self._initialized or self.session_manager is None:
+            raise RuntimeError("Session manager not initialized.")
+        return self.session_manager
+
     
     def is_initialized(self) -> bool:
         """Check if all services are initialized."""

@@ -406,6 +406,10 @@ async def translate_audio(
     source_lang: str = Form(..., description="ISO language code (e.g., 'ja', 'en', 'hi')"),
     target_lang: str = Form(..., description="ISO language code (e.g., 'ja', 'en', 'hi')"),
     speaker_gender: str = Form("female", description="Speaker gender: 'male' or 'female' (default: female)"),
+    speaker: str = Form("client", description="Speaker type: 'agent' or 'client'"),
+    session_id: Optional[str] = Form(None, description="Session ID for tracking"),
+    agent_name: Optional[str] = Form(None, description="Agent name (optional, for session initialization)"),
+    client_name: Optional[str] = Form(None, description="Client name (optional, for session initialization)"),
     stream: bool = Form(True, description="Enable streaming (default: true)")
 ):
     """
@@ -418,6 +422,10 @@ async def translate_audio(
         source_lang: Source language ISO code
         target_lang: Target language ISO code
         speaker_gender: Speaker gender for TTS voice - "male" or "female"
+        speaker: Speaker type - "agent" or "client"
+        session_id: Optional session ID for tracking
+        agent_name: Optional agent name for session initialization
+        client_name: Optional client name for session initialization
         stream: Enable streaming response
     
     Returns:
@@ -432,6 +440,24 @@ async def translate_audio(
             status_code=400,
             detail=f"Invalid speaker_gender '{speaker_gender}'. Must be 'male' or 'female'."
         )
+        
+    # Handle Session Logic
+    if session_id:
+        try:
+            session_mgr = service_manager.get_session_manager()
+            # Create session if not exists (idempotent)
+            # Use provided values or defaults
+            session_mgr.create_session(
+                session_id=session_id,
+                agent_name=agent_name if agent_name else "Unknown Agent",
+                client_name=client_name if client_name else "Unknown Client",
+                language=target_lang,
+                task="translate",
+                target_language=target_lang
+            )
+        except Exception as e:
+            logger.error(f"Failed to handle session {session_id}: {e}")
+            # Don't fail the request, just log error
     
     try:
         # 1. Log request received
@@ -608,6 +634,23 @@ async def translate_audio(
             "translated_text_preview": translated_text[:100] if len(translated_text) > 100 else translated_text,
             "processing_time_ms": translation_time * 1000
         })
+        
+        # Store in Redis if session_id is present
+        if session_id:
+            try:
+                session_mgr = service_manager.get_session_manager()
+                session_mgr.add_transcription(
+                    session_id=session_id,
+                    speaker=speaker,
+                    text=transcription_text,
+                    translated_text=translated_text,
+                    is_final=True,
+                    confidence=1.0, # Whisper doesn't give confidence in this flow easily without digging, using 1.0 for now or extract if possible
+                    language=source_lang
+                )
+                logger.info(f"Stored transcription for session {session_id}")
+            except Exception as e:
+                logger.error(f"Failed to store transcription for session {session_id}: {e}")
         
         # 7. TTS (using Cartesia SSE, voice selected internally)
         logger.info("tts_processing_start", extra={
