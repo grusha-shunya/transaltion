@@ -445,16 +445,46 @@ async def translate_audio(
     if session_id:
         try:
             session_mgr = service_manager.get_session_manager()
-            # Create session if not exists (idempotent)
-            # Use provided values or defaults
-            session_mgr.create_session(
-                session_id=session_id,
-                agent_name=agent_name if agent_name else "Unknown Agent",
-                client_name=client_name if client_name else "Unknown Client",
-                language=target_lang,
-                task="translate",
-                target_language=target_lang
-            )
+            # Check if session exists - only set language details on first creation (from agent's POV)
+            existing_session = session_mgr.get_session(session_id)
+            
+            if existing_session is None:
+                # First time session creation - determine language settings from agent's POV
+                # If speaker is "agent": agent speaks in source_lang, wants to hear in target_lang
+                # If speaker is "client": agent hears client in target_lang, will respond in source_lang
+                if speaker == "agent":
+                    # From agent's POV: agent speaks source_lang, wants to hear target_lang
+                    session_language = source_lang
+                    session_target_language = target_lang
+                else:  # speaker == "client"
+                    # From agent's POV: agent hears client in target_lang, will respond in source_lang
+                    session_language = target_lang
+                    session_target_language = source_lang
+                
+                # Create session with agent's POV language settings
+                session_mgr.create_session(
+                    session_id=session_id,
+                    agent_name=agent_name if agent_name else "Unknown Agent",
+                    client_name=client_name if client_name else "Unknown Client",
+                    language=session_language,
+                    task="translate",
+                    target_language=session_target_language
+                )
+                logger.info("session_created_from_agent_pov", extra={
+                    "request_id": request_id,
+                    "session_id": session_id,
+                    "speaker": speaker,
+                    "session_language": session_language,
+                    "session_target_language": session_target_language,
+                    "request_source_lang": source_lang,
+                    "request_target_lang": target_lang
+                })
+            else:
+                # Session already exists, just return (language settings already set from first request)
+                logger.info("session_already_exists", extra={
+                    "request_id": request_id,
+                    "session_id": session_id
+                })
         except Exception as e:
             logger.error(f"Failed to handle session {session_id}: {e}")
             # Don't fail the request, just log error
