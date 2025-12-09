@@ -46,7 +46,7 @@ class SessionAnalyticsRetriever:
             redis_url = os.getenv("REDIS_URL")
             if not redis_url:
                 # Fallback to default Upstash URL
-                redis_url = "rediss://default:Ab3TAAIncDFmOTM3OWM4NDExY2Y0NjkyODhkNWQ3Njc5YzBlNDRiMHAxNDg1OTU@quiet-fly-48595.upstash.io:6379"
+                redis_url = "rediss://default:ATy7AAIncDI0ZmRlZWU5YTlhNGI0ODg4OTYzYjAzNGRkNmRmMjAyZHAyMTU1NDc@witty-raccoon-15547.upstash.io:6379"
         
         try:
             # redis-py automatically handles TLS when using rediss:// protocol
@@ -234,7 +234,7 @@ class SessionAnalyticsRetriever:
 
 def main():
     """Main function to retrieve analytics for session test_123."""
-    session_id = "1765265643974-zwjslx3dkzj"
+    session_id = "1765300329593-qly1jr1bso"
     
     try:
         retriever = SessionAnalyticsRetriever()
