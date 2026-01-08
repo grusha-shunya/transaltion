@@ -48,10 +48,10 @@ class NLLBTranslator:
         results = self.translator.translate_batch(
             [source_tokens], 
             target_prefix=target_prefix,
-            beam_size=2,                 # Beam=2 for better quality (minimal latency hit)
+            beam_size=5,                 # Beam=2 for better quality (minimal latency hit)
             repetition_penalty=1.1,      # Light penalty
             no_repeat_ngram_size=0,      # Disable for short text (avoids cutting content)
-            max_decoding_length=512,     # Increased to handle longer sentences
+            max_decoding_length=768,     # Increased to handle longer sentences
             return_scores=False
         )
         

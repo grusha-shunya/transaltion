@@ -41,7 +41,7 @@ audio:
 
 redis:
   enabled: false
-  url: "rediss://default:ATy7AAIncDI0ZmRlZWU5YTlhNGI0ODg4OTYzYjAzNGRkNmRmMjAyZHAyMTU1NDc@witty-raccoon-15547.upstash.io:6379"
+  url: "rediss://default:AXitAAIncDJhNzI1NGJmOTAxMjk0YWZkOGJhZjUzZDkyM2NjYzVjZXAyMzA4OTM@patient-crab-30893.upstash.io:6379"
   translation_ttl: 86400
   tts_ttl: 604800
 
