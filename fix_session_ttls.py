@@ -27,7 +27,7 @@ class SessionTTLFixer:
             redis_url = os.getenv("REDIS_URL")
             if not redis_url:
                 # Fallback to default Upstash URL
-                redis_url = "rediss://default:AZGeAAIncDI5YzA2MGIzY2RmZmU0OWYwOTMyOGUwMGExNGQ5MDhhMXAyMzcyNzg@certain-cattle-37278.upstash.io:6379"
+                redis_url = "rediss://default:ATy7AAIncDI0ZmRlZWU5YTlhNGI0ODg4OTYzYjAzNGRkNmRmMjAyZHAyMTU1NDc@witty-raccoon-15547.upstash.io:6379"
         
         try:
             # redis-py automatically handles TLS when using rediss:// protocol

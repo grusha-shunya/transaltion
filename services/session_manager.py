@@ -23,7 +23,7 @@ class SessionManager:
         
         # Use provided URL or config, or default to Upstash
         if redis_url is None:
-            redis_url = self.config.get("redis.url", "rediss://default:AZGeAAIncDI5YzA2MGIzY2RmZmU0OWYwOTMyOGUwMGExNGQ5MDhhMXAyMzcyNzg@certain-cattle-37278.upstash.io:6379")
+            redis_url = self.config.get("redis.url", "rediss://default:ATy7AAIncDI0ZmRlZWU5YTlhNGI0ODg4OTYzYjAzNGRkNmRmMjAyZHAyMTU1NDc@witty-raccoon-15547.upstash.io:6379")
         
         try:
             # redis-py automatically handles TLS when using rediss:// protocol

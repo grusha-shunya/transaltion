@@ -39,9 +39,9 @@ audio:
   supported_formats: ["wav", "mp3", "m4a", "flac", "ogg"]
   target_sample_rate: 16000
 
-caching:
+redis:
   enabled: false
-  redis_url: "redis://localhost:6379"
+  url: "rediss://default:AXitAAIncDJhNzI1NGJmOTAxMjk0YWZkOGJhZjUzZDkyM2NjYzVjZXAyMzA4OTM@patient-crab-30893.upstash.io:6379"
   translation_ttl: 86400
   tts_ttl: 604800
 

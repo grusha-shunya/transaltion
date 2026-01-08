@@ -17,7 +17,7 @@ from services.llm_processor import LLMProcessorService
 
 # Mock config
 os.environ["GROQ_API_KEY"] = "dummy_key" # We won't actually call Groq in this test unless we have a real key
-os.environ["REDIS_URL"] = "rediss://default:AZGeAAIncDI5YzA2MGIzY2RmZmU0OWYwOTMyOGUwMGExNGQ5MDhhMXAyMzcyNzg@certain-cattle-37278.upstash.io:6379"
+os.environ["REDIS_URL"] = "rediss://default:ATy7AAIncDI0ZmRlZWU5YTlhNGI0ODg4OTYzYjAzNGRkNmRmMjAyZHAyMTU1NDc@witty-raccoon-15547.upstash.io:6379"
 
 async def test_redis_integration():
     print("Testing Redis Integration...")
