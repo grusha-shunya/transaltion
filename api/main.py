@@ -5,7 +5,7 @@ FastAPI application initialization.
 import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from api.endpoints import translate, health, compare
+from api.endpoints import translate, health, compare, chat
 from utils.logger import setup_logging
 from utils.config import get_config
 from services.service_manager import get_service_manager
@@ -37,6 +37,7 @@ app.add_middleware(
 app.include_router(health.router)
 app.include_router(translate.router)
 app.include_router(compare.router)
+app.include_router(chat.router)
 
 
 @app.on_event("startup")

@@ -301,6 +301,36 @@ class GroqLLMClient:
         prompt = self._get_ticket_intent_prompt(conversation)
         response = await self._call_groq(prompt, response_format="json")
         return await self._parse_ticket_intent_response(response, prompt)
+    
+    async def generate_chat_response(
+        self, 
+        user_message: str, 
+        conversation_history: Optional[List[Dict]] = None,
+        language: str = "en"
+    ) -> str:
+        """Generate a conversational response for customer service chat.
+        
+        Args:
+            user_message: The user's current message
+            conversation_history: Optional list of previous messages with 'speaker' and 'text' keys
+            language: Language code for context (e.g., 'en', 'hi', 'ja')
+            
+        Returns:
+            The agent's response text
+        """
+        log.debug(f"Generating chat response for user message in language: {language}")
+        
+        # Format conversation history
+        history_text = ""
+        if conversation_history and len(conversation_history) > 0:
+            history_text = "Previous conversation:\n"
+            history_text += self._format_conversation(conversation_history[-10:])  # Last 10 messages
+            history_text += "\n\n"
+        
+        prompt = self._get_chat_response_prompt(user_message, history_text, language)
+        response = await self._call_groq(prompt, response_format="text")
+        
+        return response.strip()
         
     async def _call_groq(self, prompt: str, response_format: str = "json") -> str:
         """Make async call to Groq API."""
@@ -994,6 +1024,26 @@ Response format:
   "reason": "Customer has an unresolved billing issue requiring investigation",
   "ticket_type": "billing"
 }}"""
+
+    def _get_chat_response_prompt(self, user_message: str, history: str, language: str) -> str:
+        """Get prompt for generating conversational response."""
+        return f"""You are a helpful and friendly customer service agent for Rakuten (a major telecom and e-commerce company).
+
+{history}Current customer message: {user_message}
+
+Generate a natural, helpful response as a customer service agent. 
+
+Guidelines:
+- Be polite, professional, and empathetic
+- Provide helpful information or ask clarifying questions
+- If the customer has an issue, acknowledge it and offer assistance
+- Keep responses concise (2-3 sentences typically)
+- Sound natural and conversational, not robotic
+- If you don't have specific information, be honest and offer to help find it
+
+Note: The customer is speaking in {language} language context.
+
+IMPORTANT: Respond with ONLY the agent's response text. Do not include any labels, formatting, or extra text."""
 
     # --- Parsers (Basic JSON parsing) ---
     def _parse_json_response(self, response: str, default: Any) -> Any:
