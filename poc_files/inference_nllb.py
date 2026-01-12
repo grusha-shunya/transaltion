@@ -216,7 +216,13 @@ class NLLBTranslator:
         input_ids = self.tokenizer.encode(text)
         source_tokens = self.tokenizer.convert_ids_to_tokens(input_ids)
         
-        # 2. Translate
+        # 2. Calculate dynamic max_decoding_length based on input
+        # Use 2x input length as safety margin (some languages expand/contract)
+        # Minimum: 512 tokens, Maximum: 2048 tokens
+        input_length = len(source_tokens)
+        dynamic_max_length = max(512, min(input_length * 2, 2048))
+        
+        # 3. Translate
         # NLLB expects the target language token as prefix
         target_prefix = [[tgt_lang]]
         
@@ -226,18 +232,18 @@ class NLLBTranslator:
             beam_size=1,                 # Greedy search for speed (<100ms target)
             repetition_penalty=1.0,      
             no_repeat_ngram_size=0,      
-            max_decoding_length=512,     # Increased to handle longer sentences
+            max_decoding_length=dynamic_max_length,  # Dynamic based on input length
             return_scores=False
         )
         
-        # 3. Detokenize
+        # 4. Detokenize
         target_tokens = results[0].hypotheses[0]
         output_text = self.tokenizer.decode(
             self.tokenizer.convert_tokens_to_ids(target_tokens), 
             skip_special_tokens=True
         )
         
-        # 4. Apply post-processing to standardize terms
+        # 5. Apply post-processing to standardize terms
         output_text = simple_postprocess(output_text)
         
         latency = time.time() - start_time

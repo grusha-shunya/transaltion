@@ -218,7 +218,13 @@ class NLLBTranslator:
         input_ids = self.tokenizer.encode(text)
         source_tokens = self.tokenizer.convert_ids_to_tokens(input_ids)
         
-        # 2. Translate with optimized settings
+        # 2. Calculate dynamic max_decoding_length based on input
+        # Use 2x input length as safety margin (some languages expand/contract)
+        # Minimum: 512 tokens, Maximum: 2048 tokens
+        input_length = len(source_tokens)
+        dynamic_max_length = max(512, min(input_length * 2, 2048))
+        
+        # 3. Translate with optimized settings
         target_prefix = [[tgt_lang]]
         
         results = self.translator.translate_batch(
@@ -227,7 +233,7 @@ class NLLBTranslator:
             beam_size=5,                 # Beam=5 for better quality
             repetition_penalty=1.1,      # Light penalty
             no_repeat_ngram_size=0,      # Disable for short text (avoids cutting content)
-            max_decoding_length=768,     # Increased to handle longer sentences
+            max_decoding_length=dynamic_max_length,  # Dynamic based on input length
             return_scores=False
         )
         
@@ -256,7 +262,13 @@ class NLLBTranslator:
             source_tokens = self.tokenizer.convert_ids_to_tokens(input_ids)
             all_source_tokens.append(source_tokens)
         
-        # 2. Batch translate
+        # 2. Calculate dynamic max_decoding_length based on longest input
+        # Use 2x max input length as safety margin
+        # Minimum: 512 tokens, Maximum: 2048 tokens
+        max_input_length = max(len(tokens) for tokens in all_source_tokens)
+        dynamic_max_length = max(512, min(max_input_length * 2, 2048))
+        
+        # 3. Batch translate
         target_prefixes = [[tgt_lang]] * len(texts)
         
         results = self.translator.translate_batch(
@@ -264,7 +276,7 @@ class NLLBTranslator:
             target_prefix=target_prefixes,
             beam_size=2,
             repetition_penalty=1.1,
-            max_decoding_length=512,     # Increased to handle longer sentences
+            max_decoding_length=dynamic_max_length,  # Dynamic based on input length
             return_scores=False
         )
         
