@@ -65,18 +65,23 @@ class ServiceManager:
                 "event": "asr_service_loading",
                 "model_path": self.config.get("asr.model_path"),
                 "hindi_model_path": self.config.get("asr.hindi_model_path"),
+                "multilingual_model_path": self.config.get("asr.multilingual_model_path"),
                 "device": self.config.get("asr.device", "cuda")
             })
             
             self.asr_service = ASRService(
                 model_path=self.config.get("asr.model_path"),
                 hindi_model_path=self.config.get("asr.hindi_model_path"),
+                multilingual_model_path=self.config.get("asr.multilingual_model_path"),
+                multilingual_languages=self.config.get("asr.multilingual_languages", []),
                 device=self.config.get("asr.device", "cuda"),
                 compute_type=self.config.get("asr.compute_type", "float16")
             )
             
             logger.info("asr_service_loaded", extra={
-                "event": "asr_service_ready"
+                "event": "asr_service_ready",
+                "multilingual_enabled": bool(self.config.get("asr.multilingual_model_path")),
+                "multilingual_languages": self.config.get("asr.multilingual_languages", [])
             })
             
             # 2. Initialize Translation Service

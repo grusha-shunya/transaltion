@@ -8,6 +8,8 @@ import librosa
 import io
 import logging
 import gc
+import wave
+import struct
 from typing import Iterator
 from pydub import AudioSegment
 
@@ -16,6 +18,47 @@ logger = logging.getLogger(__name__)
 
 class AudioProcessor:
     """Audio processing utilities."""
+    
+    @staticmethod
+    def pcm_to_wav(pcm_bytes: bytes, sample_rate: int = 24000, channels: int = 1, sample_width: int = 4) -> bytes:
+        """
+        Convert raw PCM float32 data to WAV format with int16 samples.
+        
+        This converts float32 PCM (which is what Cartesia TTS returns) to int16 PCM
+        (which is the standard for WAV files and has better audio player compatibility).
+        
+        Args:
+            pcm_bytes: Raw PCM audio bytes (float32 little endian)
+            sample_rate: Sample rate in Hz (default: 24000)
+            channels: Number of audio channels (default: 1 for mono)
+            sample_width: Input sample width in bytes (default: 4 for float32)
+        
+        Returns:
+            WAV formatted audio bytes with int16 samples
+        """
+        # Convert float32 PCM to numpy array
+        audio_float32 = np.frombuffer(pcm_bytes, dtype=np.float32)
+        
+        # Convert float32 (-1.0 to 1.0) to int16 (-32768 to 32767)
+        # Clip to avoid overflow and scale to int16 range
+        audio_int16 = np.int16(np.clip(audio_float32 * 32767, -32768, 32767))
+        
+        # Create WAV file in memory
+        wav_buffer = io.BytesIO()
+        
+        with wave.open(wav_buffer, 'wb') as wav_file:
+            wav_file.setnchannels(channels)
+            wav_file.setsampwidth(2)  # 2 bytes for int16
+            wav_file.setframerate(sample_rate)
+            
+            # Write the int16 PCM data
+            wav_file.writeframes(audio_int16.tobytes())
+        
+        # Get the WAV bytes
+        wav_bytes = wav_buffer.getvalue()
+        wav_buffer.close()
+        
+        return wav_bytes
     
     def validate_audio(self, audio_bytes: bytes, max_duration: int = 300) -> bool:
         """

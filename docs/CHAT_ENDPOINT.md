@@ -85,13 +85,29 @@ Completion event
 
 ## Audio Format
 
-- **Output format**: PCM Float32 Little Endian
+### Streaming Mode (stream=true)
+- **Output format**: PCM Float32 Little Endian (raw)
 - **Sample rate**: 24000 Hz
 - **Channels**: 1 (mono)
+- **Encoding**: Base64-encoded chunks in SSE stream
 
-To play the output audio:
+### Non-Streaming Mode (stream=false)
+- **Output format**: WAV (with proper headers)
+- **Sample rate**: 24000 Hz
+- **Channels**: 1 (mono)
+- **Container**: Standard WAV file format
+- **Playable directly** with any audio player
+
+To play the streaming output audio (after decoding base64):
 ```bash
 ffplay -f f32le -ar 24000 -ac 1 output.pcm
+```
+
+To play the non-streaming output (WAV file):
+```bash
+ffplay output.wav
+# or any audio player
+vlc output.wav
 ```
 
 ## Session Management
@@ -148,11 +164,14 @@ for line in response.iter_lines(decode_unicode=True):
 ### Using the test script
 
 ```bash
-# Test with an audio file
+# Test with an audio file (streaming mode)
 python test_chat_endpoint.py audio.wav en
 
-# Test with Japanese
+# Test with Japanese (streaming mode)
 python test_chat_endpoint.py audio_ja.wav ja
+
+# Test WAV output (non-streaming mode)
+python test_wav_output.py audio.wav
 
 # Test with custom API URL
 python test_chat_endpoint.py audio.wav en http://your-api-url:8000

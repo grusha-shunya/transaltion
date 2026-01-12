@@ -743,6 +743,18 @@ async def translate_audio(
                 "processing_time_ms": tts_time * 1000
             })
             
+            # Convert PCM to WAV format
+            wav_bytes = audio_processor.pcm_to_wav(
+                pcm_bytes=audio_bytes,
+                sample_rate=24000,
+                channels=1,
+                sample_width=4  # 4 bytes for float32
+            )
+            
+            # Free original audio bytes
+            del audio_bytes
+            audio_bytes = None
+            
             total_time = time.time() - start_time
             
             logger.info("response_complete", extra={
@@ -752,15 +764,16 @@ async def translate_audio(
                 "asr_time_ms": asr_time * 1000,
                 "translation_time_ms": translation_time * 1000,
                 "tts_time_ms": tts_time * 1000,
-                "status": "success"
+                "status": "success",
+                "format": "wav"
             })
             
             # Encode text headers in base64 to handle Unicode characters
             return StreamingResponse(
-                io.BytesIO(audio_bytes),
-                media_type="audio/pcm",
+                io.BytesIO(wav_bytes),
+                media_type="audio/wav",
                 headers={
-                    "Content-Disposition": 'attachment; filename="translated_audio.pcm"',
+                    "Content-Disposition": 'attachment; filename="translated_audio.wav"',
                     "X-Transcription": encode_header_text(transcription_text),
                     "X-Translation": encode_header_text(translated_text),
                     "X-Source-Language": source_lang,
@@ -768,7 +781,8 @@ async def translate_audio(
                     "X-Speaker-Gender": speaker_gender,
                     "X-Processing-Time": f"{total_time * 1000:.2f}",
                     "X-Transcription-Encoding": "base64",
-                    "X-Translation-Encoding": "base64"
+                    "X-Translation-Encoding": "base64",
+                    "X-Audio-Format": "wav"
                 }
             )
     

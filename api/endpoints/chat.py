@@ -371,10 +371,144 @@ async def chat_audio(
                 }
             )
         else:
-            # Non-streaming implementation (if needed)
-            raise HTTPException(
-                status_code=400,
-                detail="Non-streaming mode not implemented for chat endpoint. Please use stream=true."
+            # Non-streaming implementation - return complete WAV file
+            logger.info("chat_non_streaming_start", extra={
+                "request_id": request_id,
+                "streaming": False
+            })
+            
+            # Get services
+            audio_processor = service_manager.get_audio_processor()
+            asr_service = service_manager.get_asr_service()
+            tts_service = service_manager.get_tts_service()
+            groq_client = service_manager.groq_client
+            session_manager = service_manager.get_session_manager()
+            
+            # Validate and preprocess audio
+            from utils.config import get_config
+            config = get_config()
+            max_duration = config.get("audio.max_duration", 300)
+            audio_processor.validate_audio(audio_bytes, max_duration=max_duration)
+            audio_array = audio_processor.file_to_numpy(audio_bytes, target_sr=16000)
+            
+            del audio_bytes
+            audio_bytes = None
+            
+            # ASR Processing
+            asr_start = time.time()
+            transcription_result = asr_service.transcribe(
+                audio_array,
+                language=source_lang,
+                beam_size=config.get("asr.beam_size", 5),
+                task="transcribe",
+                condition_on_previous_text=False
+            )
+            asr_time = time.time() - asr_start
+            
+            transcription_text = transcription_result['text']
+            
+            del audio_array
+            audio_array = None
+            del transcription_result
+            transcription_result = None
+            gc.collect()
+            
+            # Get conversation history if session exists
+            conversation_history = []
+            if session_id:
+                try:
+                    conversation_history = session_manager.get_transcriptions(session_id, limit=10)
+                except Exception as e:
+                    logger.warning(f"Could not get conversation history: {e}")
+            
+            # LLM Processing
+            llm_start = time.time()
+            llm_response_text = await groq_client.generate_chat_response(
+                user_message=transcription_text,
+                conversation_history=conversation_history,
+                language=source_lang
+            )
+            llm_time = time.time() - llm_start
+            
+            # Store in session if session_id provided
+            if session_id:
+                try:
+                    session_manager.add_transcription(
+                        session_id=session_id,
+                        speaker="client",
+                        text=transcription_text,
+                        translated_text=None,
+                        is_final=True,
+                        confidence=1.0,
+                        language=source_lang
+                    )
+                    session_manager.add_transcription(
+                        session_id=session_id,
+                        speaker="agent",
+                        text=llm_response_text,
+                        translated_text=None,
+                        is_final=True,
+                        confidence=1.0,
+                        language=source_lang
+                    )
+                    logger.info(f"Stored chat conversation for session {session_id}")
+                except Exception as e:
+                    logger.error(f"Failed to store chat conversation: {e}")
+            
+            # TTS Processing - collect all chunks
+            tts_start = time.time()
+            audio_chunks = []
+            async for chunk in tts_service.synthesize_stream(llm_response_text, source_lang, speaker_gender):
+                audio_chunks.append(chunk)
+            
+            tts_time = time.time() - tts_start
+            audio_pcm_bytes = b''.join(audio_chunks)
+            
+            # Convert PCM to WAV format
+            wav_bytes = audio_processor.pcm_to_wav(
+                pcm_bytes=audio_pcm_bytes,
+                sample_rate=24000,
+                channels=1,
+                sample_width=4  # 4 bytes for float32
+            )
+            
+            del audio_pcm_bytes
+            audio_pcm_bytes = None
+            
+            total_time = time.time() - start_time
+            
+            logger.info("chat_non_streaming_complete", extra={
+                "request_id": request_id,
+                "total_processing_time_ms": total_time * 1000,
+                "asr_time_ms": asr_time * 1000,
+                "llm_time_ms": llm_time * 1000,
+                "tts_time_ms": tts_time * 1000,
+                "status": "success",
+                "format": "wav"
+            })
+            
+            # Encode text for headers
+            def encode_header_text(text: str, max_length: int = 200) -> str:
+                if len(text) <= max_length:
+                    truncated = text
+                else:
+                    truncated = text[:max_length] + "..."
+                return base64.b64encode(truncated.encode('utf-8')).decode('ascii')
+            
+            return StreamingResponse(
+                io.BytesIO(wav_bytes),
+                media_type="audio/wav",
+                headers={
+                    "Content-Disposition": 'attachment; filename="chat_response.wav"',
+                    "X-Transcription": encode_header_text(transcription_text),
+                    "X-LLM-Response": encode_header_text(llm_response_text),
+                    "X-Language": source_lang,
+                    "X-Speaker-Gender": speaker_gender,
+                    "X-Processing-Time": f"{total_time * 1000:.2f}",
+                    "X-Transcription-Encoding": "base64",
+                    "X-LLM-Response-Encoding": "base64",
+                    "X-Audio-Format": "wav"
+                }
             )
     
     except HTTPException:

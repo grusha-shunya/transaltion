@@ -13,7 +13,7 @@ from pathlib import Path
 # Add parent directory to path to import inference_nllb
 parent_dir = Path(__file__).parent.parent
 sys.path.insert(0, str(parent_dir))
-from poc_files.inference_nllb_1_3 import NLLBTranslator
+from poc_files.inference_nllb_multilingual import NLLBTranslator
 
 logger = logging.getLogger(__name__)
 

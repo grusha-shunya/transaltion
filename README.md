@@ -92,6 +92,7 @@ Events sent in real-time as each stage completes:
 - Added **WebM** support (browser recordings)
 - Fallback between pydub and librosa
 - Better error handling for unsupported formats
+- **WAV output** for non-streaming mode (stream=false) ✨
 
 ## 📁 Project Structure
 
@@ -229,6 +230,11 @@ event: done
 data: {"status": "complete", "total_audio_chunks": 17, "total_audio_bytes": 213992}
 ```
 
+**Response (stream=false):**
+- Returns a complete **WAV file** (audio/wav)
+- Includes metadata in headers (X-Transcription, X-Translation, etc.)
+- Playable directly with any audio player
+
 ### 🆕 POST `/api/v1/chat-audio`
 
 Have a conversation with an LLM-powered agent via audio.
@@ -262,6 +268,11 @@ data: <base64_audio_chunk_2>
 event: done
 data: {"status": "complete", "total_audio_chunks": 17, "total_audio_bytes": 213992, "processing_times": {"asr_ms": 984, "llm_ms": 324}}
 ```
+
+**Response (stream=false):**
+- Returns a complete **WAV file** (audio/wav)
+- Includes metadata in headers (X-Transcription, X-LLM-Response, etc.)
+- Playable directly with any audio player
 
 **Key Differences:**
 - No translation - LLM responds in **same language** as input
