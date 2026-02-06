@@ -93,7 +93,6 @@ class ServiceManager:
             
             self.translation_service = TranslationService(
                 model_path=self.config.get("translation.model_path"),
-                tokenizer_name=self.config.get("translation.tokenizer_name"),
                 device=self.config.get("translation.device", "cuda")
             )
             
