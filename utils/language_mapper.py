@@ -323,6 +323,15 @@ ISO_TO_NLLB = {
     "zh": "zho_Hans",
     "zul": "zul_Latn",
     "zu": "zul_Latn",
+    # Fine-tuned Indian languages
+    "brj": "brj_Deva",  # Brajbhasha
+    "kfa": "kfa_Knda",  # Kodava
+    "kht": "kht_Mymr",  # Khamti
+    "kok": "kok_Deva",  # Konkani
+    "kru": "kru_Deva",  # Kurukh
+    "lmn": "lmn_Deva",  # Lambadi
+    "phr": "phr_Deva",  # Pahari
+    "tcy": "tcy_Knda",  # Tulu
 }
 
 

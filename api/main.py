@@ -5,7 +5,7 @@ FastAPI application initialization.
 import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from api.endpoints import translate, health, compare, chat
+from api.endpoints import translate, health, compare, chat, text_translate
 from utils.logger import setup_logging
 from utils.config import get_config
 from services.service_manager import get_service_manager
@@ -38,6 +38,7 @@ app.include_router(health.router)
 app.include_router(translate.router)
 app.include_router(compare.router)
 app.include_router(chat.router)
+app.include_router(text_translate.router)
 
 
 @app.on_event("startup")
@@ -52,6 +53,34 @@ async def startup_event():
         service_manager = get_service_manager()
         service_manager.initialize_all_services()
         
+        # Initialize Indian translation service (separate model for translate-text endpoint)
+        try:
+            from services.indian_translation_service import IndianTranslationService
+            indian_model_path = config.get("indian_translation.model_path")
+            indian_device = config.get("indian_translation.device", "cuda")
+            if indian_model_path:
+                import os
+                if os.path.exists(indian_model_path):
+                    indian_service = IndianTranslationService(
+                        model_path=indian_model_path,
+                        device=indian_device,
+                    )
+                    text_translate.set_service(indian_service)
+                    logger.info("Indian translation service initialized", extra={
+                        "event": "indian_translation_ready",
+                        "model_path": indian_model_path,
+                    })
+                else:
+                    logger.warning("Indian translation model not found yet, translate-text endpoint will be unavailable", extra={
+                        "event": "indian_translation_model_missing",
+                        "model_path": indian_model_path,
+                    })
+        except Exception as e:
+            logger.warning("Failed to initialize Indian translation service", extra={
+                "event": "indian_translation_init_failed",
+                "error": str(e),
+            })
+
         logger.info("All services initialized successfully", extra={
             "event": "application_startup_complete",
             "status": "ready"
