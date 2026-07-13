@@ -5,8 +5,10 @@ api:
   max_request_size: 52428800  # 50MB
 
 asr:
-  model_path: "/home/uwcuser/shunyalabs_demo/backend/model/medasr-v3-ct2"
-  hindi_model_path: "/path/to/whisper-hinglish-v3-turbo-merged-v2-ct2"  # Hindi-specific model (used when source_lang is 'hi')
+  model_path: "/home/grusha/ASR-Translation-TTS/gdown_model/model-ct2"  # Whisper large-v3-turbo CT2 float16
+  hindi_model_path: ""
+  multilingual_model_path: ""
+  multilingual_languages: []
   device: "cuda"
   compute_type: "float16"
   beam_size: 5
@@ -15,10 +17,10 @@ asr:
   allowed_languages_file: "translation-poc/whisper_map.txt"
 
 translation:
-  model_path: "/home/uwcuser/facebook_seamless/ct2_nllb_600m_int8"
-  tokenizer_name: "facebook/nllb-200-distilled-600M"
+  # Local path override (leave empty to auto-download from HuggingFace)
+  model_path: ""
+  hf_model_repo: "shunyalabs/vak-translate-rakuten-v2"
   device: "cuda"
-  compute_type: "int8"
 
 tts:
   api_key: "cartesia_api_key"  # From environment variable

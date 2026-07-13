@@ -4,11 +4,17 @@ from transformers import AutoTokenizer
 import os
 import re
 
-# Configuration
-# MODEL_PATH = "/home/ubuntu/ASR-Translation-TTS/models/nllb-merged-multilingual-model-with-hindi-japanese-ct2-int8"
-MODEL_PATH = "/home/ubuntu/ASR-Translation-TTS/models/nllb-merged-multilingual-ct2-int8-jan8"
+# Configuration — NLLB v4 multilingual CT2 INT8
+MODEL_PATH = "/home/grusha/nllb-v4-multilang-ct2-int8"
 TOKENIZER_NAME = MODEL_PATH
 DEVICE = "cuda"  # Change to "cpu" if no GPU
+
+# Supported languages (17):
+# English (eng_Latn), Chinese Simplified (zho_Hans), French (fra_Latn),
+# Portuguese (por_Latn), Korean (kor_Hang), Vietnamese (vie_Latn),
+# Hindi (hin_Deva), Thai (tha_Thai), Indonesian (ind_Latn), Tamil (tam_Taml),
+# Urdu (urd_Arab), Nepali (npi_Deva), Uzbek (uzn_Latn), Mongolian (khk_Cyrl),
+# Sinhalese (sin_Sinh), Burmese (mya_Mymr), Japanese (jpn_Jpan)
 
 # ============================================================================
 # SIMPLE TERM DICTIONARY - All variants → Canonical form
@@ -314,77 +320,109 @@ def chunk_by_line(text):
 def main():
     # Initialize translator (includes warmup)
     translator = NLLBTranslator()
-    
+
     # Test examples with different languages
     print("="*80)
-    print("MULTILINGUAL TRANSLATION WITH POST-PROCESSING")
+    print("NLLB v4 MULTILINGUAL TRANSLATION (17 LANGUAGES)")
     print(f"Model: {MODEL_PATH}")
     print(f"{len(TERM_REPLACEMENTS)} term patterns loaded for post-processing")
     print("="*80)
-    
+
     # Example 1: Hindi poem to English
     input_text = """लाला जी ने केला खाया, केला खाकर रंग पिचकाया।
 मुंह पिचकाकर तोल फुलाई, तोल फुलाकर ली अंगडाई।
 घर जाने को कदम बढ़ाया, कदम के नीचे छिलका आया।
 लाला जी तो गिरे, हाय राम! हाय राम! हाय राम"""
-    
+
     source_language = "hin_Deva"  # Hindi
     target_language = "eng_Latn"  # English
 
     print(f"\n[Example 1: Hindi → English]")
     print(f"Input (Hindi):\n{input_text}\n")
     print("="*80)
-    
+
     # Method 1: Line-by-line chunking (for accuracy)
     print("\n[Method 1: Line-by-Line Translation]\n")
     chunks = chunk_by_line(input_text)
-    
+
     all_translations = []
     total_latency = 0
-    
+
     for i, chunk in enumerate(chunks, 1):
         print(f"Line {i}: {chunk}")
         translation, latency = translator.translate(chunk, source_language, target_language)
         print(f"   → {translation} ({latency*1000:.1f}ms)")
         all_translations.append(translation)
         total_latency += latency
-    
+
     complete_translation = "\n".join(all_translations)
-    
+
     print("\n" + "="*80)
     print("COMPLETE TRANSLATION (Line-by-Line):")
     print("="*80)
     print(complete_translation)
     print(f"\nTotal Latency: {total_latency*1000:.2f}ms")
     print(f"Avg per line: {total_latency*1000/len(chunks):.2f}ms")
-    
+
     # Method 2: Batch translation (for speed)
     print("\n" + "="*80)
     print("[Method 2: Batch Translation - All lines at once]")
     print("="*80)
-    
+
     batch_translations, batch_latency = translator.translate_batch(chunks, source_language, target_language)
     batch_result = "\n".join(batch_translations)
-    
+
     print(batch_result)
     print(f"\nBatch Latency: {batch_latency*1000:.2f}ms (for {len(chunks)} lines)")
-    
-    # Example 2: Test Rakuten-specific terminology
+
+    # Example 2: Test Rakuten-specific terminology (Japanese → English)
     print("\n" + "="*80)
     print("[Example 2: Rakuten Terminology Test - Japanese → English]")
     print("="*80)
-    
+
     rakuten_tests = [
         "楽天最強プランについて教えてください。",
         "楽天リンクを使って電話をかけます。",
         "新宿の楽天モバイルショップに行きます。",
     ]
-    
+
     for i, text in enumerate(rakuten_tests, 1):
         print(f"\nTest {i}: {text}")
         translation, latency = translator.translate(text, "jpn_Jpan", "eng_Latn")
         print(f"   → {translation} ({latency*1000:.1f}ms)")
-    
+
+    # Example 3: Test all 17 supported languages → English
+    print("\n" + "="*80)
+    print("[Example 3: All 17 Languages → English]")
+    print("="*80)
+
+    multilingual_tests = [
+        ("eng_Latn", "Hello, how are you today?"),
+        ("zho_Hans", "你好，今天你好吗？"),
+        ("fra_Latn", "Bonjour, comment allez-vous aujourd'hui?"),
+        ("por_Latn", "Olá, como você está hoje?"),
+        ("kor_Hang", "안녕하세요, 오늘 기분이 어떠세요?"),
+        ("vie_Latn", "Xin chào, hôm nay bạn có khỏe không?"),
+        ("hin_Deva", "नमस्ते, आज आप कैसे हैं?"),
+        ("tha_Thai", "สวัสดีครับ วันนี้คุณเป็นอย่างไรบ้าง?"),
+        ("ind_Latn", "Halo, apa kabar hari ini?"),
+        ("tam_Taml", "வணக்கம், இன்று நீங்கள் எப்படி இருக்கிறீர்கள்?"),
+        ("urd_Arab", "السلام علیکم، آج آپ کیسے ہیں؟"),
+        ("npi_Deva", "नमस्ते, आज तपाईं कस्तो हुनुहुन्छ?"),
+        ("uzn_Latn", "Salom, bugun qandaysiz?"),
+        ("khk_Cyrl", "Сайн байна уу, өнөөдөр та яаж байна?"),
+        ("sin_Sinh", "ආයුබෝවන්, අද ඔබට කෙසේද?"),
+        ("mya_Mymr", "မင်္ဂလာပါ၊ ဒီနေ့ကျန်းမာရဲ့လား?"),
+        ("jpn_Jpan", "こんにちは、今日はお元気ですか？"),
+    ]
+
+    for src_lang, text in multilingual_tests:
+        tgt_lang = "eng_Latn" if src_lang != "eng_Latn" else "jpn_Jpan"
+        print(f"\n[{src_lang} → {tgt_lang}]")
+        print(f"  Input:  {text}")
+        translation, latency = translator.translate(text, src_lang, tgt_lang)
+        print(f"  Output: {translation} ({latency*1000:.1f}ms)")
+
     print("\n" + "="*80)
 
 if __name__ == "__main__":

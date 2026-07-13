@@ -1,7 +1,8 @@
 """
-Indian Translation Service Module.
-Loads the fine-tuned NLLB model from models/nllb-ct2 for Indian language translation.
-Separate from the main TranslationService so existing endpoints are unaffected.
+Multilingual Translation Service Module.
+Loads the NLLB v4 multilingual model for translation across 17 languages:
+English, Chinese (Simplified), French, Portuguese, Korean, Vietnamese, Hindi,
+Thai, Indonesian, Tamil, Urdu, Nepali, Uzbek, Mongolian, Sinhalese, Burmese, Japanese.
 """
 
 import re
@@ -57,7 +58,7 @@ class IndianTranslationService:
 
     def __init__(self, model_path: str = None, device: str = None):
         if model_path is None:
-            model_path = "/home/ubuntu/ASR-Translation-TTS/models/nllb-ct2"
+            model_path = "/home/grusha/nllb-v4-multilang-ct2-int8"
         if device is None:
             import torch
             device = "cuda" if torch.cuda.is_available() else "cpu"

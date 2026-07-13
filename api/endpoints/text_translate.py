@@ -1,6 +1,6 @@
 """
 Text translation and language listing endpoints.
-Uses the fine-tuned NLLB model (models/nllb-ct2) for Indian language translation.
+Uses the NLLB v4 multilingual model for translation across 17 languages.
 """
 
 import time
@@ -22,7 +22,7 @@ _indian_translation_service = None
 
 
 def set_service(service):
-    """Called at startup to inject the initialized IndianTranslationService."""
+    """Called at startup to inject the initialized translation service."""
     global _indian_translation_service
     _indian_translation_service = service
 
@@ -30,8 +30,8 @@ def set_service(service):
 def _get_service():
     if _indian_translation_service is None:
         raise RuntimeError(
-            "Indian translation service not initialized. "
-            "The model at models/nllb-ct2 may still be loading."
+            "Translation service not initialized. "
+            "The NLLB v4 multilingual model may still be loading."
         )
     return _indian_translation_service
 
@@ -39,11 +39,11 @@ def _get_service():
 @router.post("/api/v1/translate-text", response_model=TranslateTextResponse)
 async def translate_text(request: TranslateTextRequest):
     """
-    Translate text between supported Indian languages.
+    Translate text between supported languages (17 languages including Japanese).
 
-    - Directly supported and fine-tuned languages are translated natively.
-    - Unsupported languages are transparently proxied to their closest
-      supported relative (e.g. Dogri → Hindi).
+    Supported: English, Chinese (Simplified), French, Portuguese, Korean,
+    Vietnamese, Hindi, Thai, Indonesian, Tamil, Urdu, Nepali, Uzbek,
+    Mongolian, Sinhalese, Burmese, Japanese.
     """
     start = time.time()
 

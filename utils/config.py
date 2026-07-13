@@ -48,14 +48,6 @@ class Config:
         # ASR config
         if os.getenv("ASR_MODEL_PATH"):
             self._set_nested("asr.model_path", os.getenv("ASR_MODEL_PATH"))
-        if os.getenv("ASR_HINDI_MODEL_PATH"):
-            self._set_nested("asr.hindi_model_path", os.getenv("ASR_HINDI_MODEL_PATH"))
-        if os.getenv("ASR_MULTILINGUAL_MODEL_PATH"):
-            self._set_nested("asr.multilingual_model_path", os.getenv("ASR_MULTILINGUAL_MODEL_PATH"))
-        if os.getenv("ASR_MULTILINGUAL_LANGUAGES"):
-            # Parse comma-separated list
-            langs = [lang.strip() for lang in os.getenv("ASR_MULTILINGUAL_LANGUAGES").split(",")]
-            self._set_nested("asr.multilingual_languages", langs)
         if os.getenv("ASR_DEVICE"):
             self._set_nested("asr.device", os.getenv("ASR_DEVICE"))
         

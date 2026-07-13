@@ -60,28 +60,21 @@ class ServiceManager:
         })
         
         try:
-            # 1. Initialize ASR Service
+            # 1. Initialize ASR Service (Qwen3-ASR)
             logger.info("loading_asr_service", extra={
                 "event": "asr_service_loading",
                 "model_path": self.config.get("asr.model_path"),
-                "hindi_model_path": self.config.get("asr.hindi_model_path"),
-                "multilingual_model_path": self.config.get("asr.multilingual_model_path"),
                 "device": self.config.get("asr.device", "cuda")
             })
-            
+
             self.asr_service = ASRService(
                 model_path=self.config.get("asr.model_path"),
-                hindi_model_path=self.config.get("asr.hindi_model_path"),
-                multilingual_model_path=self.config.get("asr.multilingual_model_path"),
-                multilingual_languages=self.config.get("asr.multilingual_languages", []),
                 device=self.config.get("asr.device", "cuda"),
-                compute_type=self.config.get("asr.compute_type", "float16")
             )
-            
+
             logger.info("asr_service_loaded", extra={
                 "event": "asr_service_ready",
-                "multilingual_enabled": bool(self.config.get("asr.multilingual_model_path")),
-                "multilingual_languages": self.config.get("asr.multilingual_languages", [])
+                "model_type": "qwen3-asr",
             })
             
             # 2. Initialize Translation Service
@@ -92,7 +85,8 @@ class ServiceManager:
             })
             
             self.translation_service = TranslationService(
-                model_path=self.config.get("translation.model_path"),
+                model_path=self.config.get("translation.model_path") or None,
+                hf_model_repo=self.config.get("translation.hf_model_repo") or None,
                 device=self.config.get("translation.device", "cuda")
             )
             
@@ -125,9 +119,13 @@ class ServiceManager:
                 "event": "audio_processor_ready"
             })
             
-            # 5. Initialize Session Manager
-            logger.info("initializing_session_manager")
-            self.session_manager = SessionManager(redis_url=self.config.get("redis.url"))
+            # 5. Initialize Session Manager (only if Redis is enabled)
+            if self.config.get("redis.enabled", False):
+                logger.info("initializing_session_manager")
+                self.session_manager = SessionManager(redis_url=self.config.get("redis.url"))
+            else:
+                logger.info("redis_disabled_skipping_session_manager")
+                self.session_manager = None
             
             # 6. Initialize Groq Client
             logger.info("initializing_groq_client")

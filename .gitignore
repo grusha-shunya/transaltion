@@ -1,4 +1,10 @@
 /ct2_nllb_600m_int8
+/gdown_model/model-ct2/
+/gdown_model/model/
+*.bin
+*.safetensors
+*.pt
+*.pth
 /__pycache__
 */__pycache__
 */*/__pycache__

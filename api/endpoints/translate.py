@@ -549,11 +549,11 @@ async def translate_audio(
         })
         
         if not asr_service.is_language_supported(source_lang):
-            logger.error("unsupported_whisper_language", extra={
+            logger.error("unsupported_asr_language", extra={
                 "request_id": request_id,
                 "step": "language_validation",
                 "source_lang_iso": source_lang,
-                "error": "Language not supported by Whisper model"
+                "error": "Language not supported by ASR model"
             })
             raise HTTPException(
                 status_code=400,

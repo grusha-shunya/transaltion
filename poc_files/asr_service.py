@@ -1,9 +1,28 @@
-from faster_whisper import WhisperModel
+"""
+POC: Qwen3-ASR inference example.
+Model: abar-uwc/qwen3-asr-rakuten-multilingual-18lang
+"""
+import torch
+from qwen_asr import Qwen3ASRModel
 
-model_size = "/home/uwcuser/shunyalabs_demo/backend/model/medasr-v3-ct2"
+MODEL_PATH = "/home/grusha/qwen3-asr-rakuten-multilingual-18lang"
+DEVICE = "cuda:0" if torch.cuda.is_available() else "cpu"
 
-model = WhisperModel(model_size, device="cuda", compute_type="float16")
-segments, info = model.transcribe("/home/uwcuser/translation-poc/0024_001_telephone_11.wav", beam_size=5,language="ja", task="transcribe",condition_on_previous_text=False)
+dtype = torch.bfloat16 if DEVICE.startswith("cuda") else torch.float32
 
-for segment in segments:
-    print("[%.2fs -> %.2fs] %s" % (segment.start, segment.end, segment.text))
+print(f"Loading model from {MODEL_PATH} on {DEVICE} ...")
+asr = Qwen3ASRModel.from_pretrained(
+    MODEL_PATH,
+    dtype=dtype,
+    device_map=DEVICE,
+    max_inference_batch_size=16,
+    max_new_tokens=440,
+)
+
+# Single file transcription (auto-detect language)
+audio_file = "/home/uwcuser/translation-poc/0024_001_telephone_11.wav"
+results = asr.transcribe(audio=audio_file, language="Japanese")
+
+for r in results:
+    print(f"Language: {r.language}")
+    print(f"Text: {r.text}")

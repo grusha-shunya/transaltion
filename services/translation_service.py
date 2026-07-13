@@ -1,8 +1,9 @@
 """
 Translation Service Module.
-Wraps NLLB 1.3B merged (CTranslate2 INT8) with chunking and Rakuten term post-processing.
-Aligned with gradio_asr_translation_jan8_model.py: load_nllb, _segment_long_text,
-process_text flow, simple_postprocess, TERM_REPLACEMENTS.
+Wraps NLLB v4 multilingual (CTranslate2 INT8) with chunking and Rakuten term post-processing.
+Supports 17 languages: English, Chinese (Simplified), French, Portuguese, Korean,
+Vietnamese, Hindi, Thai, Indonesian, Tamil, Urdu, Nepali, Uzbek, Mongolian,
+Sinhalese, Burmese, and Japanese.
 """
 
 import re
@@ -14,11 +15,15 @@ from pathlib import Path
 
 from ctranslate2 import Translator
 from transformers import AutoTokenizer
+from huggingface_hub import snapshot_download
 
 logger = logging.getLogger(__name__)
 
-# Default model path: NLLB 1.3B merged checkpoint-270000, CTranslate2 INT8
-DEFAULT_MODEL_PATH = "/home/ubuntu/ASR-Translation-TTS/models/nllb-1.3b-merged-270000-ct2/ct2_nllb_1.3b_merged_270000_int8"
+# Default local model path for NLLB v4 multilingual CT2 INT8
+DEFAULT_LOCAL_MODEL_PATH = "/home/grusha/nllb-v4-multilang-ct2-int8"
+
+# Fallback HuggingFace model repo
+DEFAULT_HF_MODEL_REPO = "shunyalabs/vak-translate-rakuten-v2"
 
 # Chunking for long text (no truncation) - same as gradio script
 CHUNK_THRESHOLD_CHARS = 80
@@ -269,26 +274,45 @@ def _segment_long_text(text: str) -> List[str]:
 
 
 class TranslationService:
-    """Translation service using NLLB 1.3B CT2 INT8 with chunking and term post-processing."""
+    """Translation service using NLLB v4 multilingual CT2 INT8 with chunking and term post-processing."""
 
     _instance = None
     _translator = None
     _tokenizer = None
     _device = None
 
-    def __new__(cls, model_path: str = None, device: str = None):
+    def __new__(cls, model_path: str = None, hf_model_repo: str = None, device: str = None):
         if cls._instance is None:
             cls._instance = super(TranslationService, cls).__new__(cls)
         return cls._instance
 
-    def __init__(self, model_path: str = None, device: str = None):
-        if model_path is None:
-            model_path = DEFAULT_MODEL_PATH
+    def __init__(self, model_path: str = None, hf_model_repo: str = None, device: str = None):
         if device is None:
             import torch
             device = "cuda" if torch.cuda.is_available() else "cpu"
 
         if TranslationService._translator is None:
+            # Use local model path first, then fallback to HuggingFace download
+            if model_path is None:
+                import os
+                if os.path.exists(DEFAULT_LOCAL_MODEL_PATH):
+                    model_path = DEFAULT_LOCAL_MODEL_PATH
+                    logger.info(
+                        "using_local_translation_model",
+                        extra={"model_path": model_path},
+                    )
+                else:
+                    hf_repo = hf_model_repo or DEFAULT_HF_MODEL_REPO
+                    logger.info(
+                        "downloading_translation_model",
+                        extra={"hf_repo": hf_repo},
+                    )
+                    model_path = snapshot_download(hf_repo)
+                    logger.info(
+                        "translation_model_downloaded",
+                        extra={"hf_repo": hf_repo, "local_path": model_path},
+                    )
+
             logger.info(
                 "loading_translation_model",
                 extra={"model_path": model_path, "device": device},
